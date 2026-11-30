@@ -251,12 +251,12 @@ mc.addEventListener('dblclick',e=>{if(mOn&&!e.target.closest('#msrp,.leaflet-con
 map.on('mousemove',e=>{if(!mOn||!mPts.length)return;rb.setLatLngs(mMode==='a'&&mPts.length>1?[mPts[mPts.length-1],e.latlng,mPts[0]]:[mPts[mPts.length-1],e.latlng]);msrText(e.latlng)});
 document.addEventListener('keydown',e=>{if(mOn&&e.key==='Escape')msrSet(false)});
 /* ===== PANDUAN PENGGUNAAN (tur) =====
-   Muncul otomatis saat pertama kali dashboard dibuka, bisa dilewati, dan dibuka lagi lewat tombol "Panduan" di header.
+   Muncul otomatis saat pertama kali WEBGIS dibuka, bisa dilewati, dan dibuka lagi lewat tombol "Panduan" di header.
    Untuk mengubah isi: edit daftar TOUR di bawah. t = elemen yang disorot (selector CSS), c = true bila tanpa sorotan.
    Untuk memunculkan lagi bagi semua pengguna setelah panduan diubah, ganti TOUR_KEY (mis. _v2). */
 const TOUR_KEY='cwis06_tour_v1',MO=' <span class="mo">Di HP, tarik gagang panel di bawah layar ke atas.</span>';
 const TOUR=[
- {c:true,h:'Selamat datang di dashboard CWIS 06',p:'Dashboard ini memantau progres pekerjaan pipa lateral dan manhole sewerage di Banjardowo dan Genuksari. Panduan singkat ini menjelaskan fitur-fiturnya. Anda bisa melewatinya kapan saja dan membukanya lagi lewat tombol <b>Panduan</b> di bagian atas.'},
+ {c:true,h:'Selamat datang di WEBGIS CWIS 06',p:'WEBGIS ini memantau progres pekerjaan pipa lateral dan manhole sewerage di Banjardowo dan Genuksari. Panduan singkat ini menjelaskan fitur-fiturnya. Anda bisa melewatinya kapan saja dan membukanya lagi lewat tombol <b>Panduan</b> di bagian atas.'},
  {t:'#q',h:'Cari manhole atau pipa',p:'Ketik ID (misalnya <b>MHJ_06_0752</b>), nama jalan, atau material. Pilih salah satu hasil untuk langsung memperbesar peta ke lokasinya. Tekan tombol <b>/</b> di keyboard untuk cepat ke kotak ini.'+MO},
  {t:'aside .seg',h:'Tampilan peta',p:'<b>Metode</b> mewarnai pipa berdasarkan metode kerja (Jacking atau Open Trench). <b>Progres</b> mewarnai pipa berdasarkan persen progres. Keterangan warna ada di legenda pada peta.'+MO},
  {t:'#lyBox',h:'Layer peta',p:'Buka bagian ini untuk menyalakan atau mematikan layer: pipa collecting, pipa persil, inspection chamber, batas RW, dan house inlet (SR, HI, HIP). House inlet awalnya mati. Setelah dicentang, titiknya muncul mulai zoom '+HI_MINZ+'.'+MO},
@@ -273,7 +273,7 @@ const TOUR=[
   {t:'#fnBtn',h:'Kegiatan terbaru',p:'Daftar kegiatan 7 hari terakhir, satu baris per keterangan pekerjaan dan dikelompokkan per hari. Ketuk satu kegiatan untuk melihat lokasinya di peta, atau ketuk gambar kecilnya untuk membuka foto.'},
   {t:'#lg',h:'Dokumentasi di popup',p:'Klik pipa atau manhole yang bertanda kegiatan: dokumentasinya tampil di bagian bawah popup, satu baris per kegiatan. Ketuk barisnya untuk membuka foto ukuran besar.'}]:[]),
  {t:'.hb',h:'Panel dan tema',p:'<b>Panel</b> menyembunyikan atau menampilkan panel kiri agar peta lebih luas (di komputer). <b>Tema</b> mengganti mode terang atau gelap. <b>Panduan</b> membuka kembali tutorial ini.'},
- {c:true,h:'Selesai',p:'Anda siap memakai dashboard. Kalau butuh panduan lagi, klik tombol <b>Panduan</b> di bagian atas halaman.'}
+ {c:true,h:'Selesai',p:'Anda siap memakai WEBGIS. Kalau butuh panduan lagi, klik tombol <b>Panduan</b> di bagian atas halaman.'}
 ];
 if(!SHOW_PROGRESS)for(let i=TOUR.length-1;i>=0;i--)if(['aside .seg','.pg','#zones'].includes(TOUR[i].t))TOUR.splice(i,1);
 const tEl=document.createElement('div');tEl.id='tour';tEl.hidden=true;
@@ -416,7 +416,7 @@ function rptOpen(t,id){const F=findF(t,id);if(!F){toast('Data '+id+' tidak ditem
   'footer{margin-top:24px;color:#888;font-size:11px;border-top:1px solid #dee2e6;padding-top:8px}@media print{.bar{display:none}body{background:#fff}main{padding:0;max-width:none}}</style></head><body>'+
   '<div class="bar"><a download="'+fn+'.csv" href="data:text/csv;charset=utf-8,%EF%BB%BF'+encodeURIComponent(c)+'">Unduh Excel (CSV)</a><button onclick="print()">Cetak / Simpan PDF</button></div><main>'+
   '<header><img src="'+base+'img/logo-header.png" alt=""><div><h1>Laporan Pekerjaan: '+esc(title)+'</h1><p>'+esc(sub)+'</p><p>Semarang Sewerage Genuk B, CWIS-06 · JV WSKT–NK–RPJ · dibuat '+today+'</p></div></header>'+
-  R.join('')+'<footer>Sumber: Dashboard GIS CWIS-06 ('+esc(base)+'). Data progres per pembaruan dashboard terakhir; foto dari dokumentasi lapangan yang diunggah petugas.</footer></main></body></html>';
+  R.join('')+'<footer>Sumber: WEBGIS GIS CWIS-06 ('+esc(base)+'). Data progres per pembaruan WEBGIS terakhir; foto dari dokumentasi lapangan yang diunggah petugas.</footer></main></body></html>';
  const w=window.open('','_blank');if(!w){toast('Jendela laporan diblokir browser. Izinkan pop-up untuk situs ini.');return}
  w.document.open();w.document.write(html);w.document.close()}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.rpt');if(!b)return;e.preventDefault();rptOpen(b.dataset.rt,b.dataset.ri)});
