@@ -111,3 +111,72 @@ ON CONFLICT (bh_id) DO UPDATE SET
     exec_date = COALESCE(t.exec_date, EXCLUDED.exec_date),
     mh_ref    = COALESCE(t.mh_ref,    EXCLUDED.mh_ref),
     note      = COALESCE(t.note,      EXCLUDED.note);
+
+-- =====================================================================
+-- PEMBARUAN DARI LAPORAN BORING (Field Boring Report CWIS-06, 44 laporan,
+-- dan Report Borlog Zona 2 Tambahan (Update Tanggal) untuk BH 40-47), 7 Desember 2026.
+-- Laporan resmi menjadi acuan: status, tanggal, kedalaman, muka air tanah,
+-- manhole acuan, dan posisi titik DITIMPA dengan isi laporan.
+-- Posisi: koordinat di laporan dipakai bila berada <= 10 m dari manhole acuan.
+-- Bila koordinat kosong atau jelas salah salin, dipakai posisi manhole acuan.
+-- Manhole yang tidak ada di peta (0159, 0161, 0192, 0194, 0211, 0235, 0237,
+-- 0267, 0269, 0271, 0746) diletakkan di tengah jalur jacking antara manhole
+-- sebelum dan sesudahnya.
+-- =====================================================================
+DELETE FROM sewer.bore_log WHERE bh_id IN ('BH di MH 0772A', 'BH di MH 0775');
+DELETE FROM sewer.bore_log WHERE bh_no = 6 AND status = 'Direncanakan';
+INSERT INTO sewer.bore_log AS t (bh_no, mh_ref, status, exec_date, depth_m, gwl_m, soil_type, note, geom) VALUES
+  (1, 'MHJ_06_0752', 'Selesai', NULL, 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (9.3 m dari manhole MHJ_06_0752).', ST_SetSRID(ST_MakePoint(442176.399, 9231246.662), 32749)),
+  (2, 'MHJ_06_0751', 'Selesai', NULL, 20, 0.50, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0751. Koordinat di laporan tersalin dari titik lain, dipakai posisi manhole.', NULL),
+  (3, 'MHJ_06_0747', 'Selesai', NULL, 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.2 m dari manhole MHJ_06_0747).', ST_SetSRID(ST_MakePoint(442245.430, 9231198.271), 32749)),
+  (4, 'MHJ_06_0746', 'Selesai', NULL, 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (4.2 m dari tengah jalur jacking (MH 0746 tidak ada di peta)).', ST_SetSRID(ST_MakePoint(442270.261, 9231183.166), 32749)),
+  (5, 'MHJ_06_0745', 'Selesai', NULL, 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.7 m dari manhole MHJ_06_0745).', ST_SetSRID(ST_MakePoint(442304.189, 9231167.401), 32749)),
+  (7, 'MHJ_06_0743', 'Selesai', NULL, 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (8.3 m dari manhole MHJ_06_0743). Laporan menulis MH 0743 (sebelumnya tercatat MH 0744).', ST_SetSRID(ST_MakePoint(442355.406, 9231159.935), 32749)),
+  (8, 'MHJ_06_0742', 'Selesai', DATE '2026-06-29', 20, 0.50, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0742. Pelaksanaan 28-29 Juni 2026.', NULL),
+  (9, 'MHJ_06_0741', 'Selesai', DATE '2026-06-30', 20, NULL, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0741.', NULL),
+  (10, 'MHJ_06_0740', 'Selesai', DATE '2026-07-03', 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (6.3 m dari manhole MHJ_06_0740). Pelaksanaan 1-3 Juli 2026.', ST_SetSRID(ST_MakePoint(442492.295, 9231123.453), 32749)),
+  (11, 'MHJ_06_0739', 'Selesai', DATE '2026-07-01', 20, 0.50, NULL, 'Laporan boring (Des 2026): koordinat laporan (2.4 m dari manhole MHJ_06_0739). Pelaksanaan 30 Juni - 1 Juli 2026.', ST_SetSRID(ST_MakePoint(442542.993, 9231108.112), 32749)),
+  (14, 'MHJ_06_0158', 'Selesai', DATE '2026-07-14', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.8 m dari manhole MHJ_06_0158).', ST_SetSRID(ST_MakePoint(442619.948, 9231362.338), 32749)),
+  (15, 'MHJ_06_0159', 'Selesai', DATE '2026-08-19', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (5.2 m dari tengah jalur jacking (MH 0159 tidak ada di peta)).', ST_SetSRID(ST_MakePoint(442612.965, 9231313.001), 32749)),
+  (16, 'MHJ_06_0160', 'Selesai', DATE '2026-07-15', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.2 m dari manhole MHJ_06_0160).', ST_SetSRID(ST_MakePoint(442607.285, 9231273.143), 32749)),
+  (17, 'MHJ_06_0161', 'Selesai', DATE '2026-08-22', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi tengah jalur jacking (MH 0161 tidak ada di peta).', ST_SetSRID(ST_MakePoint(442600.838, 9231221.307), 32749)),
+  (18, 'MHJ_06_0162', 'Selesai', DATE '2026-07-16', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (2.9 m dari manhole MHJ_06_0162).', ST_SetSRID(ST_MakePoint(442594.097, 9231166.456), 32749)),
+  (19, 'MHJ_06_0163', 'Selesai', DATE '2026-07-19', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (1.5 m dari manhole MHJ_06_0163).', ST_SetSRID(ST_MakePoint(442585.737, 9231092.835), 32749)),
+  (20, 'MHJ_06_0189', 'Selesai', DATE '2026-07-16', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (1.1 m dari manhole MHJ_06_0189).', ST_SetSRID(ST_MakePoint(442578.410, 9231058.068), 32749)),
+  (21, 'MHJ_06_0190', 'Selesai', DATE '2026-07-20', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0190.', NULL),
+  (22, 'MHJ_06_0191', 'Selesai', DATE '2026-07-22', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.7 m dari manhole MHJ_06_0191). Pelaksanaan 21-22 Juli 2026.', ST_SetSRID(ST_MakePoint(442552.236, 9230983.375), 32749)),
+  (23, 'MHJ_06_0192', 'Selesai', DATE '2026-08-24', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.7 m dari tengah jalur jacking (MH 0192 tidak ada di peta)).', ST_SetSRID(ST_MakePoint(442536.447, 9230929.839), 32749)),
+  (24, 'MHJ_06_0193', 'Selesai', DATE '2026-07-23', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.7 m dari manhole MHJ_06_0193).', ST_SetSRID(ST_MakePoint(442520.456, 9230876.374), 32749)),
+  (25, 'MHJ_06_0194', 'Selesai', DATE '2026-08-25', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.1 m dari tengah jalur jacking (MH 0194 tidak ada di peta)).', ST_SetSRID(ST_MakePoint(442502.640, 9230816.373), 32749)),
+  (26, 'MHJ_06_0195', 'Selesai', DATE '2026-07-25', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0195.', NULL),
+  (27, 'MHJ_06_0196', 'Selesai', DATE '2026-07-07', 20, NULL, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0196.', NULL),
+  (28, 'MHJ_06_0211', 'Selesai', DATE '2026-08-26', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi tengah jalur jacking (MH 0211 tidak ada di peta).', ST_SetSRID(ST_MakePoint(442448.566, 9230618.714), 32749)),
+  (29, 'MHJ_06_0212', 'Selesai', DATE '2026-07-09', 20, NULL, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0212. Koordinat di laporan tersalin dari titik lain, dipakai posisi manhole.', NULL),
+  (30, 'MHJ_06_0235', 'Selesai', DATE '2026-08-27', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi tengah jalur jacking (MH 0235 tidak ada di peta).', ST_SetSRID(ST_MakePoint(442426.807, 9230501.772), 32749)),
+  (31, 'MHJ_06_0236', 'Selesai', DATE '2026-07-11', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi manhole MHJ_06_0236.', NULL),
+  (32, 'MHJ_06_0237', 'Selesai', DATE '2026-08-29', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi tengah jalur jacking (MH 0237 tidak ada di peta). Koordinat di laporan tersalin dari titik lain, dipakai posisi manhole.', ST_SetSRID(ST_MakePoint(442416.330, 9230400.905), 32749)),
+  (33, 'MHJ_06_0238', 'Selesai', DATE '2026-07-13', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.2 m dari manhole MHJ_06_0238).', ST_SetSRID(ST_MakePoint(442412.562, 9230349.853), 32749)),
+  (34, 'MHJ_06_0267', 'Selesai', DATE '2026-08-30', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (2.3 m dari tengah jalur jacking (MH 0267 tidak ada di peta)).', ST_SetSRID(ST_MakePoint(442411.265, 9230302.594), 32749)),
+  (35, 'MHJ_06_0268', 'Selesai', DATE '2026-07-27', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (5.7 m dari manhole MHJ_06_0268).', ST_SetSRID(ST_MakePoint(442418.704, 9230256.354), 32749)),
+  (36, 'MHJ_06_0269', 'Selesai', DATE '2026-08-31', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (2.5 m dari tengah jalur jacking (MH 0269 tidak ada di peta)). Laporan menulis MH_06_0296; urutan dan koordinat menunjukkan MH 0269.', ST_SetSRID(ST_MakePoint(442424.210, 9230205.710), 32749)),
+  (37, 'MHJ_06_0270', 'Selesai', DATE '2026-07-28', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.2 m dari manhole MHJ_06_0270).', ST_SetSRID(ST_MakePoint(442437.605, 9230157.455), 32749)),
+  (38, 'MHJ_06_0271', 'Selesai', DATE '2026-09-01', 20, 1.00, NULL, 'Laporan boring (Des 2026): posisi tengah jalur jacking (MH 0271 tidak ada di peta). Koordinat di laporan tersalin dari titik lain, dipakai posisi manhole.', ST_SetSRID(ST_MakePoint(442451.734, 9230110.007), 32749)),
+  (39, 'MHJ_06_0272', 'Selesai', DATE '2026-07-29', 20, 1.00, NULL, 'Laporan boring (Des 2026): koordinat laporan (0.8 m dari manhole MHJ_06_0272).', ST_SetSRID(ST_MakePoint(442465.840, 9230061.611), 32749)),
+  (40, 'MHJ_06_0776', 'Selesai', DATE '2026-11-14', 20, 1.00, 'Pasir lempungan; lempung pasiran; lempung lanauan; lempung', 'Laporan boring (Des 2026): posisi manhole MHJ_06_0776. Koordinat di laporan tidak sesuai posisi manhole, dipakai posisi manhole. Tanggal mengikuti laporan update (sebelumnya September 2026).', NULL),
+  (41, 'MHJ_06_0775', 'Selesai', DATE '2026-11-15', 20, 1.00, 'Pasir lempungan; lempung pasiran; lempung lanauan; pasir halus; lempung', 'Laporan boring (Des 2026): posisi manhole MHJ_06_0775. Koordinat di laporan tidak sesuai posisi manhole, dipakai posisi manhole. Tanggal mengikuti laporan update (sebelumnya September 2026).', NULL),
+  (42, 'MHJ_06_0773', 'Selesai', DATE '2026-11-16', 20, 1.00, 'Pasir lempungan; lempung pasiran; pasir halus; lempung', 'Laporan boring (Des 2026): koordinat laporan (0.0 m dari manhole MHJ_06_0773). Tanggal mengikuti laporan update (sebelumnya September 2026).', ST_SetSRID(ST_MakePoint(441956.190, 9231235.020), 32749)),
+  (43, 'MHJ_06_0772A', 'Selesai', DATE '2026-11-17', 20, 1.00, 'Pasir lempungan; lempung pasiran; lempung lanauan; lempung', 'Laporan boring (Des 2026): koordinat laporan (0.0 m dari manhole MHJ_06_0772A). Tanggal mengikuti laporan update (sebelumnya September 2026).', ST_SetSRID(ST_MakePoint(442006.006, 9231230.896), 32749)),
+  (44, 'MHJ_06_0771', 'Selesai', DATE '2026-11-18', 20, 1.00, 'Pasir lempungan; lempung pasiran; pasir halus; lempung lanauan; lempung', 'Laporan boring (Des 2026): koordinat laporan (0.0 m dari manhole MHJ_06_0771). Tanggal mengikuti laporan update (sebelumnya September 2026).', ST_SetSRID(ST_MakePoint(442041.877, 9231234.165), 32749)),
+  (45, 'MHJ_06_0770', 'Selesai', DATE '2026-11-19', 20, 1.00, 'Pasir lempungan; lempung pasiran; pasir halus; lempung', 'Laporan boring (Des 2026): koordinat laporan (0.0 m dari manhole MHJ_06_0770). Tanggal mengikuti laporan update (sebelumnya September 2026).', ST_SetSRID(ST_MakePoint(442065.848, 9231228.771), 32749)),
+  (46, 'MHJ_06_0755', 'Selesai', DATE '2026-11-20', 20, 1.00, 'Pasir lempungan; lempung pasiran; pasir halus; lempung', 'Laporan boring (Des 2026): koordinat laporan (0.0 m dari manhole MHJ_06_0755). Tanggal mengikuti laporan update (sebelumnya September 2026).', ST_SetSRID(ST_MakePoint(442099.598, 9231214.076), 32749)),
+  (47, 'MHJ_06_0753', 'Selesai', DATE '2026-11-21', 20, 1.00, 'Pasir lempungan; lempung pasiran; pasir halus; lempung', 'Laporan boring (Des 2026): koordinat laporan (0.0 m dari manhole MHJ_06_0753). Tanggal mengikuti laporan update (sebelumnya September 2026).', ST_SetSRID(ST_MakePoint(442117.670, 9231278.899), 32749))
+ON CONFLICT (bh_id) DO UPDATE SET
+    mh_ref    = EXCLUDED.mh_ref,
+    status    = EXCLUDED.status,
+    exec_date = COALESCE(EXCLUDED.exec_date, t.exec_date),
+    depth_m   = EXCLUDED.depth_m,
+    gwl_m     = COALESCE(EXCLUDED.gwl_m, t.gwl_m),
+    soil_type = COALESCE(EXCLUDED.soil_type, t.soil_type),
+    note      = EXCLUDED.note,
+    zone      = EXCLUDED.zone,
+    geom      = EXCLUDED.geom;
