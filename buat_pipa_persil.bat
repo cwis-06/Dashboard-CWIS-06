@@ -11,7 +11,10 @@ cd /d "%~dp0"
 call _koneksi.bat || goto :akhir
 echo [1/2] Membuat pipa persil di database %DB_NAME% ...
 rem Urutan: pipa persil dari CAD dulu, lalu sisa house inlet dibuat otomatis (tegak lurus).
-"%PSQL%" -w -q -X -v ON_ERROR_STOP=1 --single-transaction -A -F " : " -t -f "sql\persil_dari_cad.sql" -f "sql\buat_pipa_persil.sql" || (
+set "CADF="
+if exist "sql\persil_dari_cad.sql" set CADF=-f "sql\persil_dari_cad.sql"
+if not defined CADF echo   sql\persil_dari_cad.sql tidak ada: semua pipa persil dibuat otomatis.
+"%PSQL%" -w -q -X -v ON_ERROR_STOP=1 --single-transaction -A -F " : " -t %CADF% -f "sql\buat_pipa_persil.sql" || (
   echo Gagal. Tidak ada yang berubah. Baca pesan di atas.
   goto :akhir
 )

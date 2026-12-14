@@ -1,6 +1,41 @@
-*.tif
-*.tiff
+# ---------------------------------------------------------------
+# Yang TIDAK ikut ke GitHub. GitHub hanya berisi file untuk web
+# (index.html, css, js, img, data, tiles) dan bahan pembelajaran /
+# replikasi (README, panduan, skrip .bat, sql struktur & otomasi).
+# File yang sudah terlanjur di GitHub dan cocok dengan daftar ini
+# otomatis dikeluarkan oleh update_dashboard.bat (tetap ada di laptop).
+# ---------------------------------------------------------------
+
+# Pengaturan dan hasil pemeriksaan per komputer
 config_lokal.bat
 diagnosa_hasil.txt
+
+# File sementara saat ekspor
 *.tmp.geojson
 *.tmp.csv
+
+# Data mentah besar / sumber (TIFF ortofoto, CAD, Excel, PDF)
+*.tif
+*.tiff
+*.dwg
+*.dxf
+*.xlsx
+*.xls
+*.pdf
+*.zip
+*.rar
+
+# Data jadwal dari MS Project (rahasia proyek)
+*.mpp
+sql/isi_plan_date_msp.sql
+
+# Skrip sekali pakai untuk impor data proyek ini (sudah masuk ke database)
+sql/update_mh_pipa_*.sql
+sql/persil_dari_cad.sql
+sql/perbaiki_arah_pipa.sql
+update_mh_pipa.bat
+
+# Folder kerja dan cadangan di laptop
+Claude outputs/
+cadangan_sebelum_mpp/
+cadangan*/
