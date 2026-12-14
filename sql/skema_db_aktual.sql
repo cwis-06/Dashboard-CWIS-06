@@ -1326,6 +1326,7 @@ CREATE TABLE sewer.manhole (
     geom public.geometry(Point,32749) NOT NULL,
     is_reference boolean DEFAULT false NOT NULL,
     progress_pct numeric(5,2) DEFAULT 0 NOT NULL,
+    excav_elev numeric(9,5),
     CONSTRAINT manhole_progress_chk CHECK (((progress_pct >= (0)::numeric) AND (progress_pct <= (100)::numeric))),
     CONSTRAINT manhole_shaft_check CHECK ((shaft = ANY (ARRAY['AR'::text, 'DR'::text])))
 );
@@ -1655,7 +1656,8 @@ CREATE VIEW sewer.v_manhole AS
     m.is_reference,
     s.stage_label,
     COALESCE(NULLIF(m.progress_pct, (0)::numeric), s.cum_weight, (0)::numeric) AS progress_pct,
-    w.work_stage
+    w.work_stage,
+    m.excav_elev
    FROM ((sewer.manhole m
      LEFT JOIN sewer.ref_stage s ON (((s.asset_type = 'manhole'::text) AND (s.method = 'ALL'::text) AND (s.stage_code = m.stage_code))))
      LEFT JOIN sewer.manhole_work w ON ((w.manhole_id = m.manhole_id)));
