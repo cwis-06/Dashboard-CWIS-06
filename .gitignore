@@ -34,6 +34,12 @@ sql/update_mh_pipa_*.sql
 sql/persil_dari_cad.sql
 sql/perbaiki_arah_pipa.sql
 update_mh_pipa.bat
+sql/perbaikan_*.sql
+perbaikan_data.bat
+
+# File lama yang tidak dipakai web, dan riwayat SQL lama (tetap di laptop)
+data/progres_pu.json
+sql/arsip/
 
 # Folder kerja dan cadangan di laptop
 Claude outputs/

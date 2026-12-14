@@ -16,7 +16,7 @@ File di folder ini **tidak** dijalankan otomatis, kecuali `skema_db_aktual.sql` 
 
 Skrip impor sekali pakai khusus proyek ini; datanya sudah masuk ke database: `update_mh_pipa_2026-12-14.sql` (manhole dan pipa dari sheet *CWIS06 for SD* dan CAD revisi), `persil_dari_cad.sql` (2.386 pipa persil dari CAD), `perbaiki_arah_pipa.sql` (sudah digabung). Untuk proyek lain, buat skrip impor serupa dari data proyek itu sendiri.
 
-## `arsip/`
+## `arsip/` (hanya di laptop, tidak ikut ke GitHub)
 
 Hanya riwayat. **Jangan dijalankan**: database yang berlaku sudah memakai versi yang disesuaikan (misalnya `trg_lp` dan `trg_mh` yang memvalidasi tahap dengan metode `ALL`), dan file lama akan menimpanya.
 

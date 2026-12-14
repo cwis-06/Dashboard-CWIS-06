@@ -65,6 +65,7 @@ GitHub hanya berisi **file untuk web** dan **bahan untuk belajar/replikasi**. Da
 | `*.tif`, `*.dwg`, `*.dxf`, `*.xlsx`, `*.pdf`, `*.zip` | Data mentah besar; yang dipakai web sudah diubah menjadi tile/GeoJSON |
 | `*.mpp`, `sql/isi_plan_date_msp.sql` | Jadwal MS Project, rahasia proyek |
 | `sql/update_mh_pipa_*.sql`, `sql/persil_dari_cad.sql`, `update_mh_pipa.bat` | Impor data sekali pakai khusus proyek ini (datanya sudah ada di database) |
+| `sql/arsip/`, `data/progres_pu.json` | Riwayat SQL lama dan file yang tidak dipakai web |
 | `Claude outputs/`, `cadangan*/` | Folder kerja dan cadangan di laptop |
 
 File yang tercantum di `.gitignore` tetapi terlanjur ada di GitHub otomatis **dikeluarkan dari GitHub** saat `update_dashboard.bat` berjalan. File di laptop tidak terhapus. Catatan: file itu masih tersimpan di riwayat commit lama GitHub.
@@ -174,7 +175,7 @@ Jalankan **`setup_otomasi.bat`** satu kali (oleh pengelola database). Skrip mema
 - `sql/test_pit.sql`, `sql/bore_log.sql`: tabel test pit dan bore log;
 - `sql/sinkron_test_pit.sql`: fungsi sinkron test pit dari Google Sheet.
 
-File di `sql/arsip/` hanya riwayat, **jangan dijalankan**.
+Versi SQL lama (`sql/arsip/`) hanya disimpan di laptop pengelola sebagai riwayat dan **tidak dijalankan**.
 
 ✅ **Hasil:** `SELECT * FROM sewer.qa_report() WHERE n > 0;` di QGIS DB Manager berjalan.
 
@@ -528,7 +529,6 @@ Dashboard-CWIS-06/
   sql/sinkron_test_pit.sql   fungsi sinkron test pit
   sql/buat_pipa_persil.sql   fungsi pipa persil otomatis (tegak lurus ke open trench)
   sql/diagnosa.sql           query baca-saja untuk cek_database.bat
-  sql/arsip/                 riwayat skema lama; jangan dijalankan
   *.bat                      skrip pengelolaan (lihat bagian 5)
   .gitignore                 daftar file yang tidak ikut ke GitHub
 ```
