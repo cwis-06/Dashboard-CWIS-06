@@ -76,6 +76,45 @@ END $$;
 
 
 --
+-- Name: buat_persil(numeric); Type: FUNCTION; Schema: sewer; Owner: -
+--
+
+CREATE FUNCTION sewer.buat_persil(maks_m numeric DEFAULT 15) RETURNS TABLE(hasil text, jumlah bigint)
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM sewer.persil_pipe WHERE pp_id LIKE 'PP-AUTO-%';
+
+    DROP TABLE IF EXISTS _persil;
+    CREATE TEMP TABLE _persil ON COMMIT DROP AS
+    SELECT h.hi_id, h.geom AS hg, t.pt, t.d, t.tegak
+      FROM sewer.house_inlet h
+      LEFT JOIN LATERAL (
+            SELECT k.pt, k.d, (k.f * k.len > 0.2 AND (1 - k.f) * k.len > 0.2) AS tegak FROM (
+                SELECT ST_ClosestPoint(l.geom, h.geom) AS pt, ST_Distance(l.geom, h.geom) AS d,
+                       ST_LineLocatePoint(l.geom, h.geom) AS f, ST_Length(l.geom) AS len
+                  FROM sewer.lateral_pipe l
+                 WHERE l.method = 'Open Trench' AND ST_DWithin(l.geom, h.geom, maks_m)
+            ) k
+             ORDER BY k.d + CASE WHEN k.f * k.len > 0.2 AND (1 - k.f) * k.len > 0.2 THEN 0 ELSE 5 END, k.d
+             LIMIT 1
+      ) t ON true
+     WHERE NOT EXISTS (SELECT 1 FROM sewer.persil_pipe p
+                        WHERE p.from_id = h.hi_id OR p.to_id = h.hi_id);
+
+    INSERT INTO sewer.persil_pipe (pp_id, geom)
+    SELECT 'PP-AUTO-' || hi_id, ST_MakeLine(hg, pt)
+      FROM _persil WHERE pt IS NOT NULL AND d > 0.05;
+
+    RETURN QUERY
+    SELECT 'Otomatis ke pipa lateral open trench', count(*) FROM _persil WHERE pt IS NOT NULL AND d > 0.05
+    UNION ALL SELECT '  (di antaranya tidak tegak lurus, di tikungan/ujung pipa)', count(*) FROM _persil WHERE pt IS NOT NULL AND NOT tegak AND d > 0.05
+    UNION ALL SELECT 'Sudah menempel di pipa (tidak perlu garis)', count(*) FROM _persil WHERE d <= 0.05
+    UNION ALL SELECT 'Dilewati: tidak ada pipa open trench dalam jarak batas', count(*) FROM _persil WHERE pt IS NULL;
+END $$;
+
+
+--
 -- Name: hapus_manhole(text, boolean); Type: FUNCTION; Schema: sewer; Owner: -
 --
 
@@ -902,10 +941,11 @@ CREATE FUNCTION sewer.trg_mh_follow() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 BEGIN
-    UPDATE sewer.lateral_pipe SET geom = ST_SetPoint(geom, 0, NEW.geom)
-     WHERE from_mh = NEW.manhole_id;
-    UPDATE sewer.lateral_pipe SET geom = ST_SetPoint(geom, ST_NPoints(geom) - 1, NEW.geom)
-     WHERE to_mh = NEW.manhole_id;
+    UPDATE sewer.lateral_pipe SET geom = CASE
+             WHEN ST_Distance(ST_StartPoint(geom), OLD.geom) <= ST_Distance(ST_EndPoint(geom), OLD.geom)
+             THEN ST_SetPoint(geom, 0, NEW.geom)
+             ELSE ST_SetPoint(geom, ST_NPoints(geom) - 1, NEW.geom) END
+     WHERE from_mh = NEW.manhole_id OR to_mh = NEW.manhole_id;
     UPDATE sewer.collecting_pipe SET geom = ST_SetPoint(geom, 0, NEW.geom)
      WHERE from_type = 'MH' AND from_id = NEW.manhole_id;
     UPDATE sewer.collecting_pipe SET geom = ST_SetPoint(geom, ST_NPoints(geom) - 1, NEW.geom)

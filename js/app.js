@@ -23,6 +23,7 @@ const map=L.map('map',{preferCanvas:true,zoomControl:false,maxZoom:28,zoomSnap:.
 const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:28,maxNativeZoom:19,attribution:'© OpenStreetMap'});
 const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:28,maxNativeZoom:19,attribution:'Tiles © Esri'});
 const gP=L.featureGroup().addTo(map),gM=L.featureGroup().addTo(map);
+const gArr=L.layerGroup();
 /* Urutan tumpuk (bawah ke atas): Poligon (zona, RW) > Polyline (persil, collecting) > Line (pipa lateral) > Point (house inlet, inspection chamber, manhole) */
 map.createPane('pz').style.zIndex=300;map.createPane('pm').style.zIndex=645;
 ['pz','pm'].forEach(n=>map.getPane(n).style.pointerEvents='none');
@@ -32,7 +33,8 @@ const HIS=new Set(['sr','hic','hip']);
 function restack(){[SL.persil,SL.collect,gP,SL.hip,SL.hic,SL.sr,SL.ic,SL.bh,SL.tp,gM].forEach(g=>{if(map.hasLayer(g))g.bringToFront()})}
 const SL={zona:L.featureGroup(),rw:L.featureGroup(),collect:L.featureGroup(),persil:L.featureGroup(),ic:L.featureGroup(),hip:L.featureGroup(),hic:L.featureGroup(),sr:L.featureGroup(),tp:L.featureGroup(),bh:L.featureGroup(),foto:L.featureGroup()},sById=new Map(),vis={pipe:true,mh:true,collect:false,persil:false,ic:false,hip:false,hic:false,sr:false,zona:true,rw:false,tp:false,bh:false,foto:true},have={};
 L.DomEvent.disableClickPropagation($('lg'));
-const mmeth=id=>{const s=mm.get(id);return !s?null:s.size>1?'Campuran':[...s][0]};
+/* Tidak ada metode campuran: manhole yang tersambung pipa jacking ditulis Jacking */
+const mmeth=id=>{const s=mm.get(id);return !s?null:s.has('Jacking')?'Jacking':[...s][0]};
 const colP=p=>cMode==='progress'?prog(p.progress_pct):p.method==='Jacking'?JK:OT;
 const colM=p=>{if(cMode==='progress')return prog(p.progress_pct);const m=mmeth(p.manhole_id);return m==='Jacking'?JK:m==='Open Trench'?OT:m==='Campuran'?MX:G0};
 const row=(a,b)=>b==null||b===''?'':'<tr><th>'+a+'</th><td>'+b+'</td></tr>';
@@ -64,7 +66,7 @@ function legend(){const on=k=>vis[k]&&(k==='pipe'||k==='mh'||have[k]),h=[];
  h.push('<p class="sm lgs"><b>Ditampilkan:</b> '+(shown.length?shown.join(', '):'tidak ada lapisan')+'</p>');
  if(survSave)h.push('<p class="sm lgs">Mode penyelidikan tanah: manhole, house inlet, dan layer titik lain disembunyikan agar test pit dan bore log terbaca. Matikan Test pit dan Bore log untuk mengembalikan.</p>');
  if(on('pipe')||on('mh')){
-  if(cMode==='method'){h.push(lgH('Metode pekerjaan'));if(on('pipe'))h.push(['Jacking','Open Trench'].map(k=>'<button class="btn'+(off.has(k)?' x':'')+'" data-m="'+k+'" title="Klik untuk menyembunyikan atau menampilkan">'+sw(k==='Jacking'?JK:OT)+k+'</button>').join(''));if(on('mh'))h.push('<div>'+sw(MX)+'Manhole di sambungan kedua metode</div>')}
+  if(cMode==='method'){h.push(lgH('Metode pekerjaan'));if(on('pipe'))h.push(['Jacking','Open Trench'].map(k=>'<button class="btn'+(off.has(k)?' x':'')+'" data-m="'+k+'" title="Klik untuk menyembunyikan atau menampilkan">'+sw(k==='Jacking'?JK:OT)+k+'</button>').join(''))}
   else{h.push(lgH('Progres pekerjaan'));h.push([['Belum mulai',G0],['1–49%','#f0a020'],['50–99%','#2f7fe0'],['Selesai','#2eaa5c']].map(a=>'<div>'+sw(a[1])+a[0]+'</div>').join(''))}}
  if(on('sr')||on('hic')||on('hip')){h.push(lgH('House inlet'));h.push(['sr','hic','hip'].filter(on).map(k=>'<div>'+sw(k==='hip'?'transparent':HIC[k],k==='hip'?'border:2px solid '+HIC.hip:'')+HIL[k]+'</div>').join(''))}
  if(on('collect')||on('persil')||on('ic')){h.push(lgH('Pelengkap jaringan'));if(on('collect'))h.push('<div>'+sw('#c2255c','height:4px;border-radius:2px')+'Pipa collecting</div>');if(on('persil'))h.push('<div>'+sw('#868e96','height:3px;border-radius:2px')+'Pipa persil</div>');if(on('ic'))h.push('<div>'+sw('#d6336c')+'Inspection chamber</div>')}
@@ -79,11 +81,18 @@ const SURV=['tp','bh'],SURV_OFF=['mh','collect','persil','ic','sr','hic','hip','
 function survMode(){const any=SURV.some(k=>vis[k]);
  if(any&&!survSave){survSave={};SURV_OFF.forEach(k=>{survSave[k]=vis[k];vis[k]=false})}
  else if(!any&&survSave){SURV_OFF.forEach(k=>{vis[k]=survSave[k]});survSave=null}}
+/* Panah arah aliran pipa (hulu ke hilir), tampil saat peta diperbesar (zoom 17 ke atas) */
+function arrows(P){gArr.clearLayers();P.forEach(x=>{const g=x.geometry;if(!g)return;const c=g.type==='LineString'?g.coordinates:g.coordinates.flat();if(c.length<2)return;
+ const a=c[0],b=c[c.length-1],m=[(a[1]+b[1])/2,(a[0]+b[0])/2],ang=Math.atan2(-(b[1]-a[1]),(b[0]-a[0])*Math.cos(a[1]*Math.PI/180))*180/Math.PI;
+ L.marker(m,{interactive:false,keyboard:false,icon:L.divIcon({className:'arw',iconSize:[14,14],iconAnchor:[7,7],html:'<svg width="14" height="14" viewBox="0 0 14 14" style="display:block;transform:rotate('+ang.toFixed(1)+'deg)"><path d="M2 2L12 7L2 12L5 7Z" fill="'+colP(x.properties)+'" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>'})}).addTo(gArr)})}
+function arwVis(){const on=vis.pipe&&map.getZoom()>=17;if(on&&!map.hasLayer(gArr))gArr.addTo(map);else if(!on&&map.hasLayer(gArr))map.removeLayer(gArr)}
+map.on('zoomend',arwVis);
 function render(fit){
  gP.clearLayers();gM.clearLayers();byId.clear();
  const P=PIPES.features.filter(x=>okP(x.properties)),M=MH.features.filter(x=>okM(x.properties)),W={Primary:5,Secondary:3.5,Tertiary:2.5};
  if(vis.pipe)L.geoJSON({type:'FeatureCollection',features:P},{style:x=>({color:colP(x.properties),weight:W[x.properties.pipe_type]||3,opacity:.92}),onEachFeature:(x,l)=>{const p=x.properties,w=W[p.pipe_type]||3;byId.set(p.pipe_id,l);
   l.bindPopup(()=>popP(p),{maxWidth:340}).bindTooltip(p.pipe_id,{sticky:true});l.on({mouseover:()=>l.setStyle({weight:w+3}),mouseout:()=>l.setStyle({weight:w})})}}).addTo(gP);
+ arrows(vis.pipe?P:[]);arwVis();
  if(vis.mh)M.forEach(x=>{const p=x.properties,r=isRef(p);
   const mk=cm([x.geometry.coordinates[1],x.geometry.coordinates[0]],r?{hit:9,radius:6,color:G0,weight:2,dashArray:'2 2',fillOpacity:0}:{hit:9,radius:p.shaft?6:4,color:'#fff',weight:1.2,fillColor:colM(p),fillOpacity:1}).bindPopup(()=>popM(p),{maxWidth:340}).bindTooltip(p.manhole_id,{sticky:true}).addTo(gM);byId.set(p.manhole_id,mk)});
  const tot=P.reduce((s,x)=>s+(x.properties.length_m||0),0),dn=P.reduce((s,x)=>s+(x.properties.length_m||0)*pc(x.properties)/100,0),pct=tot?100*dn/tot:0,Mn=M.filter(x=>!isRef(x.properties));
