@@ -179,3 +179,15 @@ table.t th:first-child,table.t td:first-child{text-align:left}table.t th{color:v
 #flb .im img{max-height:46vh}
 }
 .pp .rptw{margin:10px 0 2px}.pp .rpt{width:100%;display:flex;justify-content:center;align-items:center;gap:6px;font-weight:600}
+
+/* Unduh data (Excel) */
+.dlg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:12px}
+.dlg .btn{text-align:left;font-size:13px;padding:7px 9px}
+.dlg .btn small{color:var(--mut)}
+.dlg .sm{grid-column:1/-1;margin:4px 0 0}
+.dlg input{grid-column:1/-1;width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--line);border-radius:var(--r);background:var(--inp);color:inherit;font:inherit}
+.dlg #dlBtn{grid-column:1/-1;text-align:center}
+.dlr{grid-column:1/-1;display:flex;gap:4px;align-items:center;font-size:13px}
+.dlr span{flex:1;min-width:0}
+.dlr span small{color:var(--mut)}
+.dlr .btn{padding:4px 7px;font-size:11.5px;font-weight:600}

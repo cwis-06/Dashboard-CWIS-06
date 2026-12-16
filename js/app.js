@@ -597,7 +597,7 @@ function start(){
  opt('fZone',[...new Set(PIPES.features.concat(MH.features).map(x=>x.properties.zone).filter(z=>z!=null))].sort((a,b)=>a-b).map(z=>[String(z),'Zona '+z]));
  opt('fCls',['Primary','Secondary','Tertiary'].map(c=>[c,c]));
  osm.addTo(map);bmDraw();map.fitBounds(L.geoJSON(PIPES).getBounds().pad(.05));render(false);lyDraw();
- Promise.allSettled(SP.map(s=>get('data/'+s.f+'.geojson').then(r=>{r.j.features=r.j.features.filter(x=>x.geometry);buildStatic(s,r.j);if(PRG[s.k])ptProg(s.k,r.j)}))).then(()=>{lyDraw();syncStatic();legend();hiTable();if(FOTO_URL&&FOTOS.length){FOTOS.forEach(p=>{p._l=undefined});fotoRender()}});
+ Promise.allSettled(SP.map(s=>get('data/'+s.f+'.geojson').then(r=>{r.j.features=r.j.features.filter(x=>x.geometry);buildStatic(s,r.j);DLD[s.k]=r.j;if(PRG[s.k])ptProg(s.k,r.j)}))).then(()=>{lyDraw();dlDraw();syncStatic();legend();hiTable();if(FOTO_URL&&FOTOS.length){FOTOS.forEach(p=>{p._l=undefined});fotoRender()}});
 }
 Promise.all([get('data/v_lateral_pipe.geojson'),get('data/v_manhole.geojson')]).then(([a,b])=>{
  PIPES=norm(a.j);MH=norm(b.j);
@@ -605,3 +605,149 @@ Promise.all([get('data/v_lateral_pipe.geojson'),get('data/v_manhole.geojson')]).
   fetch('data/meta.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(m=>{const d=m&&m.updated?new Date(m.updated):null;if(d&&!isNaN(d))$('upd').textContent=d.toLocaleString('id-ID',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})}).catch(()=>{});
  start();
 }).catch(e=>{$('map').innerHTML='<p style="padding:16px">Data tidak bisa dimuat: '+esc(e.message)+'. Pastikan folder data berisi v_lateral_pipe.geojson dan v_manhole.geojson, dan buka halaman lewat alamat GitHub Pages, bukan dengan klik dua kali file index.html.</p>'});
+
+/* ===== Unduh data per layer ke Excel (.xlsx), dengan koordinat UTM 49S dan WGS84, serta panjang garis ===== */
+const DLD={};
+const DLL=[['pipe','Pipa lateral',()=>PIPES],['mh','Manhole',()=>MH],['collect','Pipa collecting'],['persil','Pipa persil'],['ic','Inspection chamber'],['hi','House inlet'],['tp','Test pit'],['bh','Bore log'],['zona','Zona'],['rw','Batas RW']];
+function utm49s(lon,lat){const a=6378137,f=1/298.257223563,k0=.9996,e2=f*(2-f),ep2=e2/(1-e2),r=Math.PI/180,ph=lat*r,lm=lon*r,l0=111*r;
+ const N=a/Math.sqrt(1-e2*Math.sin(ph)**2),T=Math.tan(ph)**2,C=ep2*Math.cos(ph)**2,A=Math.cos(ph)*(lm-l0),e4=e2*e2,e6=e4*e2;
+ const M=a*((1-e2/4-3*e4/64-5*e6/256)*ph-(3*e2/8+3*e4/32+45*e6/1024)*Math.sin(2*ph)+(15*e4/256+45*e6/1024)*Math.sin(4*ph)-(35*e6/3072)*Math.sin(6*ph));
+ return [k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T*T+72*C-58*ep2)*A**5/120)+5e5,
+  k0*(M+N*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*A**4/24+(61-58*T+T*T+600*C-330*ep2)*A**6/720))+1e7]}
+const r3=v=>Math.round(v*1000)/1000,r7=v=>Math.round(v*1e7)/1e7;
+function dlRows(fc){const rows=[],skip=new Set(['geom','fid','_l','attrs']);let keys=[];
+ fc.features.forEach(x=>Object.keys(x.properties||{}).forEach(k=>{if(!skip.has(k)&&!k.startsWith('_')&&!keys.includes(k))keys.push(k)}));
+ const g0=(fc.features.find(x=>x.geometry)||{}).geometry,t=g0?g0.type:'';
+ const line=/LineString/.test(t),poly=/Polygon/.test(t);
+ const ext=line?['Panjang garis (m)','Jumlah titik','Awal X (UTM 49S)','Awal Y (UTM 49S)','Akhir X (UTM 49S)','Akhir Y (UTM 49S)','Awal Lon (WGS84)','Awal Lat (WGS84)','Akhir Lon (WGS84)','Akhir Lat (WGS84)']
+  :poly?['Luas (m2)','Keliling (m)','Tengah X (UTM 49S)','Tengah Y (UTM 49S)','Tengah Lon (WGS84)','Tengah Lat (WGS84)']:['X (UTM 49S)','Y (UTM 49S)','Lon (WGS84)','Lat (WGS84)'];
+ const head=keys.concat(ext);
+ fc.features.forEach(x=>{const g=x.geometry;if(!g)return;const p=x.properties||{};
+  const row=keys.map(k=>{const v=p[k];return v==null?'':typeof v==='object'?JSON.stringify(v):v});
+  if(line){const parts=g.type==='LineString'?[g.coordinates]:g.coordinates;let len=0,n=0;
+   parts.forEach(c=>{n+=c.length;for(let i=1;i<c.length;i++){const a=utm49s(c[i-1][0],c[i-1][1]),b=utm49s(c[i][0],c[i][1]);len+=Math.hypot(b[0]-a[0],b[1]-a[1])}});
+   const s0=parts[0][0],e0=parts[parts.length-1][parts[parts.length-1].length-1],S=utm49s(s0[0],s0[1]),E=utm49s(e0[0],e0[1]);
+   row.push(r3(len),n,r3(S[0]),r3(S[1]),r3(E[0]),r3(E[1]),r7(s0[0]),r7(s0[1]),r7(e0[0]),r7(e0[1]))}
+  else if(poly){const rings=g.type==='Polygon'?[g.coordinates]:g.coordinates;let ar=0,pe=0,sx=0,sy=0,sn=0;
+   rings.forEach(pl=>pl.forEach((ring,ri)=>{const u=ring.map(c=>utm49s(c[0],c[1]));let a2=0;
+    for(let i=1;i<u.length;i++){a2+=u[i-1][0]*u[i][1]-u[i][0]*u[i-1][1];if(ri===0)pe+=Math.hypot(u[i][0]-u[i-1][0],u[i][1]-u[i-1][1])}
+    ar+=(ri===0?1:-1)*Math.abs(a2)/2;if(ri===0)u.forEach(q=>{sx+=q[0];sy+=q[1];sn++})}));
+   const cx=sx/sn,cy=sy/sn,c0=rings[0][0];let lon=0,lat=0;c0.forEach(c=>{lon+=c[0];lat+=c[1]});
+   row.push(r3(ar),r3(pe),r3(cx),r3(cy),r7(lon/c0.length),r7(lat/c0.length))}
+  else{const c=g.type==='Point'?g.coordinates:g.coordinates[0],u=utm49s(c[0],c[1]);row.push(r3(u[0]),r3(u[1]),r7(c[0]),r7(c[1]))}
+  rows.push(row)});
+ return [head,rows]}
+/* Penulis .xlsx kecil (tanpa pustaka luar): ZIP tanpa kompresi berisi SpreadsheetML */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRCT[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ files.forEach(([name,txt])=>{const nb=enc.encode(name),db=enc.encode(txt),crc=crc32(db),h=new DataView(new ArrayBuffer(30));
+  h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,db.length,true);h.setUint32(22,db.length,true);h.setUint16(26,nb.length,true);
+  parts.push(new Uint8Array(h.buffer),nb,db);
+  const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,db.length,true);c.setUint32(24,db.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+  cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+db.length});
+ const cs=cen.reduce((s,b)=>s+b.length,0),e=new DataView(new ArrayBuffer(22));
+ e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+ return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');
+const colN=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26}return s};
+function xlsxBlob(sheet,head,rows){
+ const cell=(v,r,c,st)=>{const ref=colN(c)+r;if(v===''||v==null)return '';
+  if(typeof v==='number'&&isFinite(v))return '<c r="'+ref+'"'+(st?' s="'+st+'"':'')+'><v>'+v+'</v></c>';
+  if(typeof v==='boolean')return '<c r="'+ref+'" t="b"><v>'+(v?1:0)+'</v></c>';
+  return '<c r="'+ref+'" t="inlineStr"'+(st?' s="'+st+'"':'')+'><is><t xml:space="preserve">'+xe(v)+'</t></is></c>'};
+ const data=['<row r="1">'+head.map((h,c)=>cell(h,1,c,1)).join('')+'</row>'].concat(rows.map((rw,i)=>'<row r="'+(i+2)+'">'+rw.map((v,c)=>cell(v,i+2,c)).join('')+'</row>')).join('');
+ const ws='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="'+head.length+'" width="16" customWidth="1"/></cols><sheetData>'+data+'</sheetData><autoFilter ref="A1:'+colN(head.length-1)+(rows.length+1)+'"/></worksheet>';
+ return zipStore([
+  ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+  ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+  ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="'+xe(sheet.slice(0,31))+'" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm._FilterDatabase" localSheetId="0" hidden="1">\''+xe(sheet.slice(0,31))+'\'!$A$1:$'+colN(head.length-1)+'$'+(rows.length+1)+'</definedName></definedNames></workbook>'],
+  ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+  ['xl/styles.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEBF7"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="2"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/></cellXfs></styleSheet>'],
+  ['xl/worksheets/sheet1.xml',ws]])}
+let dlOk=false;try{dlOk=sessionStorage.getItem('dlok')==='1'}catch(e){}
+async function dlBuka(){const k=($('dlKode')||{}).value||'';if(!k.trim()){toast('Isi kode akses');return}
+ if(!FOTO_URL){toast('Server kode akses belum diatur (FOTO_URL)');return}
+ const b=$('dlBtn');if(b){b.disabled=true;b.textContent='Memeriksa...'}
+ try{const r=await fetch(FOTO_URL+'?cek='+encodeURIComponent(k.trim()),{cache:'no-store'}).then(x=>x.json());
+  if(Array.isArray(r))toast('Server Apps Script belum diperbarui untuk kode akses unduh. Lihat panduan/04_unduh_data_excel.md');
+  else if(r&&r.ok){dlOk=true;try{sessionStorage.setItem('dlok','1')}catch(e){}toast('Kode benar'+(r.tim?' ('+r.tim+')':'')+'. Silakan unduh.')}
+  else toast('Kode akses salah')}
+ catch(e){toast('Gagal memeriksa kode. Periksa koneksi internet.')}
+ dlDraw()}
+/* ---- KMZ (Google Earth) ---- */
+function kmzBlob(name,fc,head,rows){const keys=head;
+ const kc=c=>r7(c[0])+','+r7(c[1])+',0';
+ const geo=g=>{const ls=c=>'<LineString><tessellate>1</tessellate><coordinates>'+c.map(kc).join(' ')+'</coordinates></LineString>';
+  const pg=p=>'<Polygon><outerBoundaryIs><LinearRing><coordinates>'+p[0].map(kc).join(' ')+'</coordinates></LinearRing></outerBoundaryIs>'+p.slice(1).map(r=>'<innerBoundaryIs><LinearRing><coordinates>'+r.map(kc).join(' ')+'</coordinates></LinearRing></innerBoundaryIs>').join('')+'</Polygon>';
+  switch(g.type){case 'Point':return '<Point><coordinates>'+kc(g.coordinates)+'</coordinates></Point>';
+   case 'MultiPoint':return '<MultiGeometry>'+g.coordinates.map(c=>'<Point><coordinates>'+kc(c)+'</coordinates></Point>').join('')+'</MultiGeometry>';
+   case 'LineString':return ls(g.coordinates);case 'MultiLineString':return '<MultiGeometry>'+g.coordinates.map(ls).join('')+'</MultiGeometry>';
+   case 'Polygon':return pg(g.coordinates);case 'MultiPolygon':return '<MultiGeometry>'+g.coordinates.map(pg).join('')+'</MultiGeometry>'}return ''};
+ const idk=keys.find(k=>/(_id|_no|^name$|^nama$)/i.test(k))||keys[0];
+ const feats=fc.features.filter(x=>x.geometry);
+ const pm=feats.map((x,i)=>{const r=rows[i];const nm=r[keys.indexOf(idk)];
+  return '<Placemark><name>'+xe(nm===''||nm==null?name+' '+(i+1):nm)+'</name><styleUrl>#s</styleUrl><ExtendedData>'+keys.map((k,j)=>r[j]===''?'':'<Data name="'+xe(k)+'"><value>'+xe(r[j])+'</value></Data>').join('')+'</ExtendedData>'+geo(x.geometry)+'</Placemark>'}).join('\n');
+ const kml='<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>'+xe('CWIS-06 '+name)+'</name><Style id="s"><IconStyle><scale>0.6</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LineStyle><color>ff0080ff</color><width>3</width></LineStyle><PolyStyle><color>400080ff</color></PolyStyle></Style><Folder><name>'+xe(name)+'</name>\n'+pm+'\n</Folder></Document></kml>';
+ const z=zipStore([['doc.kml',kml]]);return new Blob([z],{type:'application/vnd.google-earth.kmz'})}
+/* ---- GeoPackage (QGIS/ArcGIS), koordinat UTM 49S EPSG:32749, dibuat dengan sql.js ---- */
+let SQLP=null;
+function sqlJs(){if(!SQLP)SQLP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/sql-wasm.js';
+ s.onload=()=>initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/'+f}).then(ok,no);s.onerror=()=>{SQLP=null;no(new Error('sql.js gagal dimuat'))};document.head.appendChild(s)});return SQLP}
+const WKT32749='PROJCS["WGS 84 / UTM zone 49S",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]],PROJECTION["Transverse_Mercator"],PARAMETER["latitude_of_origin",0],PARAMETER["central_meridian",111],PARAMETER["scale_factor",0.9996],PARAMETER["false_easting",500000],PARAMETER["false_northing",10000000],UNIT["metre",1,AUTHORITY["EPSG","9001"]],AXIS["Easting",EAST],AXIS["Northing",NORTH],AUTHORITY["EPSG","32749"]]';
+const WKT4326='GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563,AUTHORITY["EPSG","7030"]],AUTHORITY["EPSG","6326"]],PRIMEM["Greenwich",0,AUTHORITY["EPSG","8901"]],UNIT["degree",0.0174532925199433,AUTHORITY["EPSG","9122"]],AUTHORITY["EPSG","4326"]]';
+function gpkgGeom(g){const B=[];let mnx=1/0,mny=1/0,mxx=-1/0,mxy=-1/0;
+ const u8=v=>B.push([1,v]),u32=v=>B.push([4,v]),f64=v=>B.push([8,v]);
+ const pt=c=>{const p=utm49s(c[0],c[1]);mnx=Math.min(mnx,p[0]);mxx=Math.max(mxx,p[0]);mny=Math.min(mny,p[1]);mxy=Math.max(mxy,p[1]);f64(p[0]);f64(p[1])};
+ const hd=t=>{u8(1);u32(t)};
+ const w=(t,c)=>{switch(t){case 'Point':hd(1);pt(c);break;case 'LineString':hd(2);u32(c.length);c.forEach(pt);break;
+  case 'Polygon':hd(3);u32(c.length);c.forEach(r=>{u32(r.length);r.forEach(pt)});break;
+  case 'MultiPoint':hd(4);u32(c.length);c.forEach(p=>w('Point',p));break;case 'MultiLineString':hd(5);u32(c.length);c.forEach(l=>w('LineString',l));break;
+  case 'MultiPolygon':hd(6);u32(c.length);c.forEach(p=>w('Polygon',p));break}};
+ w(g.type,g.coordinates);
+ const n=8+32+B.reduce((s,x)=>s+x[0],0),buf=new ArrayBuffer(n),v=new DataView(buf);let o=0;
+ v.setUint8(o++,0x47);v.setUint8(o++,0x50);v.setUint8(o++,0);v.setUint8(o++,3);v.setInt32(o,32749,true);o+=4;
+ [mnx,mxx,mny,mxy].forEach(x=>{v.setFloat64(o,x,true);o+=8});
+ B.forEach(([k,x])=>{if(k===1)v.setUint8(o,x);else if(k===4)v.setUint32(o,x,true);else v.setFloat64(o,x,true);o+=k});
+ return [new Uint8Array(buf),[mnx,mny,mxx,mxy]]}
+async function gpkgBlob(name,fc,keys,rows){const SQL=await sqlJs(),db=new SQL.Database();
+ const feats=fc.features.filter(x=>x.geometry);const t0=feats[0].geometry.type;
+ const gt={Point:'POINT',MultiPoint:'MULTIPOINT',LineString:'LINESTRING',MultiLineString:'MULTILINESTRING',Polygon:'POLYGON',MultiPolygon:'MULTIPOLYGON'};
+ const mixed=feats.some(x=>x.geometry.type!==t0),gtype=mixed?'GEOMETRY':gt[t0];
+ const tb=name.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'layer';
+ const cols=[],used=new Set(['fid','geom']);keys.forEach((k,j)=>{let c=k.toLowerCase().replace(/[^a-z0-9_]+/g,'_').replace(/^_+|_+$/g,'')||'kolom';while(used.has(c))c+='_';used.add(c);
+  const vs=rows.map(r=>r[j]).filter(v=>v!=null&&v!=='');
+  const ty=vs.length&&vs.every(v=>typeof v==='number')?(vs.every(Number.isInteger)?'INTEGER':'REAL'):vs.length&&vs.every(v=>typeof v==='boolean')?'BOOLEAN':'TEXT';cols.push([k,c,ty])});
+ db.run('PRAGMA application_id=1196444487;PRAGMA user_version=10200;');
+ db.run(`CREATE TABLE gpkg_spatial_ref_sys(srs_name TEXT NOT NULL,srs_id INTEGER PRIMARY KEY,organization TEXT NOT NULL,organization_coordsys_id INTEGER NOT NULL,definition TEXT NOT NULL,description TEXT);
+  CREATE TABLE gpkg_contents(table_name TEXT NOT NULL PRIMARY KEY,data_type TEXT NOT NULL,identifier TEXT UNIQUE,description TEXT DEFAULT '',last_change DATETIME NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),min_x DOUBLE,min_y DOUBLE,max_x DOUBLE,max_y DOUBLE,srs_id INTEGER);
+  CREATE TABLE gpkg_geometry_columns(table_name TEXT NOT NULL,column_name TEXT NOT NULL,geometry_type_name TEXT NOT NULL,srs_id INTEGER NOT NULL,z TINYINT NOT NULL,m TINYINT NOT NULL,CONSTRAINT pk_geom_cols PRIMARY KEY(table_name,column_name));`);
+ const ins=db.prepare('INSERT INTO gpkg_spatial_ref_sys VALUES (?,?,?,?,?,?)');
+ ins.run(['Undefined cartesian SRS',-1,'NONE',-1,'undefined','']);ins.run(['Undefined geographic SRS',0,'NONE',0,'undefined','']);
+ ins.run(['WGS 84 geodetic',4326,'EPSG',4326,WKT4326,'']);ins.run(['WGS 84 / UTM zone 49S',32749,'EPSG',32749,WKT32749,'']);ins.free();
+ db.run('CREATE TABLE "'+tb+'"(fid INTEGER PRIMARY KEY AUTOINCREMENT,geom '+gtype+','+cols.map(c=>'"'+c[1]+'" '+c[2]).join(',')+')');
+ const st=db.prepare('INSERT INTO "'+tb+'"(geom,'+cols.map(c=>'"'+c[1]+'"').join(',')+') VALUES (?'+',?'.repeat(cols.length)+')');
+ let E=[1/0,1/0,-1/0,-1/0];
+ db.run('BEGIN');feats.forEach((x,i)=>{const [gb,e]=gpkgGeom(x.geometry);E=[Math.min(E[0],e[0]),Math.min(E[1],e[1]),Math.max(E[2],e[2]),Math.max(E[3],e[3])];
+  st.run([gb].concat(cols.map(([k,,ty],j)=>{const v=rows[i][j];if(v==null||v==='')return null;if(ty==='BOOLEAN')return v?1:0;return ty==='TEXT'?String(v):v})))});db.run('COMMIT');st.free();
+ db.run('INSERT INTO gpkg_contents(table_name,data_type,identifier,description,min_x,min_y,max_x,max_y,srs_id) VALUES (?,?,?,?,?,?,?,?,?)',[tb,'features',name,'CWIS-06 '+name,E[0],E[1],E[2],E[3],32749]);
+ db.run('INSERT INTO gpkg_geometry_columns VALUES (?,?,?,?,0,0)',[tb,'geom',gtype,32749]);
+ const out=db.export();db.close();return new Blob([out],{type:'application/geopackage+sqlite3'})}
+async function dlLayer(k,fm){fm=fm||'xlsx';if(!dlOk){dlDraw();toast('Masukkan kode akses dulu');return}const L=DLL.find(x=>x[0]===k);
+ const fc0=L[2]?(L[2]()||{features:[]}):DLD[k];const fc={features:((fc0||{}).features||[]).filter(x=>x.geometry)};
+ if(!fc.features.length){toast('Data '+L[1]+' belum ada');return}
+ const [head,rows]=dlRows(fc),d=new Date(),tg=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+ let blob;try{
+  if(fm==='kmz')blob=kmzBlob(L[1],fc,head,rows);
+  else if(fm==='gpkg'){toast('Menyiapkan GeoPackage...');blob=await gpkgBlob(L[1],fc,head,rows)}
+  else blob=xlsxBlob(L[1],head,rows)}
+ catch(e){toast('Gagal membuat file '+fm.toUpperCase()+': '+e.message);return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='CWIS-06_'+L[1].replace(/\s+/g,'_')+'_'+tg+'.'+fm;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast(L[1]+' ('+fm.toUpperCase()+'): '+rows.length+' fitur diunduh')}
+function dlDraw(){const el=$('dl');if(!el)return;
+ if(!dlOk){el.innerHTML='<p class="sm">Unduhan data hanya untuk tim proyek. Masukkan kode akses (sama dengan kode unggah foto).</p><input id="dlKode" type="password" autocomplete="off" placeholder="Kode akses"><button class="btn" id="dlBtn" type="button">Buka unduhan</button>';
+  $('dlBtn').onclick=dlBuka;$('dlKode').onkeydown=e=>{if(e.key==='Enter')dlBuka()};el.onclick=null;return}
+ el.innerHTML=DLL.filter(([k,n,f])=>f?f():DLD[k]&&DLD[k].features.length).map(([k,n,f])=>{const c=f?(f()||{features:[]}).features.length:DLD[k].features.length;
+  return '<div class="dlr"><span>'+n+' <small>('+fmt(c,0)+')</small></span><button class="btn" data-dl="'+k+'" data-f="xlsx" title="Excel">XLSX</button><button class="btn" data-dl="'+k+'" data-f="kmz" title="Google Earth">KMZ</button><button class="btn" data-dl="'+k+'" data-f="gpkg" title="QGIS / ArcGIS">GPKG</button></div>'}).join('')
+  +'<p class="sm"><b>XLSX</b>: semua atribut, koordinat UTM 49S (X, Y) dan WGS84 (lon, lat); garis dengan panjang (m) serta koordinat awal dan akhir. <b>KMZ</b>: untuk Google Earth, atribut di popup. <b>GPKG</b>: GeoPackage untuk QGIS/ArcGIS, koordinat UTM 49S (EPSG:32749).</p>';
+ el.onclick=e=>{const b=e.target.closest('[data-dl]');if(b)dlLayer(b.dataset.dl,b.dataset.f)}}

@@ -4,7 +4,8 @@
  * Fungsi:
  *  - doPost: menerima foto dari dashboard, menyimpannya ke Google Drive dalam folder otomatis
  *            (bulan > pekan Sabtu-Jumat > hari), lalu mencatat lokasi dan keterangannya di Google Sheet.
- *  - doGet : mengirim daftar kegiatan (JSON) yang dibaca dashboard untuk ditampilkan di peta.
+ *  - doGet : mengirim daftar kegiatan (JSON) yang dibaca dashboard untuk ditampilkan di peta,
+ *            dan memeriksa kode akses tombol "Unduh data (Excel)" (?cek=kode).
  *
  * Struktur folder di Drive (dibuat otomatis di dalam FOLDER_ID):
  *   Rekap Foto / 2026-11 November / Pekan 2026-11-14 s.d. 2026-11-20 / 2026-11-17 Selasa / 20261117_122501_MH_06_0606_Pekerjaan_Grouting_Fiqri_Rahman.jpg
@@ -275,7 +276,14 @@ function doPost(e) {
 }
 
 // ---------- Mengirim daftar kegiatan ke dashboard ----------
-function doGet() {
+function doGet(e) {
+  // Cek kode akses untuk tombol "Unduh data (Excel)" di dashboard: ?cek=<kode>
+  // Kode yang sama dengan kode unggah foto (KODE_AKSES). Kode tidak pernah dikirim balik.
+  if (e && e.parameter && e.parameter.cek !== undefined) {
+    Utilities.sleep(400);                              // memperlambat tebak-tebakan kode
+    const tim = tim_(e.parameter.cek);
+    return json_({ ok: tim !== null, tim: tim || '' });
+  }
   const cache = CacheService.getScriptCache();
   let hasil = cache.get('daftar');
   if (!hasil) {

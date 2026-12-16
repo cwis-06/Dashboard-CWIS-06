@@ -64,7 +64,7 @@ echo [7/7] Mengunggah ke GitHub ...
 findstr /m /c:"<<<<<<<" index.html README.md js\app.js >nul 2>&1 && ( echo Masih ada tanda konflik git. & goto :gagal )
 rem File yang tercantum di .gitignore tetapi terlanjur ada di GitHub dikeluarkan dari GitHub (file di laptop tetap ada).
 for /f "delims=" %%F in ('git ls-files -ci --exclude-standard') do git rm --cached -q -- "%%F" >nul 2>&1
-for %%P in (data index.html README.md js css img foto sql sinkron panduan .gitignore "*.sql" "*.bat") do git add -A -- %%P >nul 2>&1
+for %%P in (data index.html README.md js css img foto sql sinkron panduan .gitignore "*.sql" "*.bat" lihat_lokal.py) do git add -A -- %%P >nul 2>&1
 git diff --cached --quiet -- data || (
   powershell -NoProfile -Command "[IO.File]::WriteAllText('data\meta.json', (@{updated=(Get-Date -Format o); operator=$env:OPERATOR} | ConvertTo-Json -Compress))"
   git add -- data/meta.json

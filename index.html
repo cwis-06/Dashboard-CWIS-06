@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..700&family=Schibsted+Grotesk:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=20261216">
 </head>
 <body>
 <header>
@@ -28,6 +28,7 @@
 <div class="seg"><button class="btn" data-c="method" aria-pressed="true">Metode</button><button class="btn" data-c="progress" aria-pressed="false">Progres</button></div>
 <details class="dd" id="lyBox"><summary>Layer peta</summary><div class="ly" id="ly"></div></details>
 <details class="dd" id="bmBox"><summary>Basemap</summary><div id="bm"></div></details>
+<details class="dd" id="dlBox"><summary>Unduh data (Excel, KMZ, GPKG)</summary><div class="dlg" id="dl"></div></details>
 <h2>Progres Pekerjaan Pipa</h2>
 <div class="pg"><span class="sm">Bobot persentase</span><br><b id="kPct">0%</b><div class="bar"><i id="kBar" style="width:0"></i></div>
 <dl class="k"><dt>Panjang</dt><dd id="kLen">–</dd><dt>Terpasang setara</dt><dd id="kDone">–</dd><dt>Ruas pipa</dt><dd id="kN">–</dd><dt>Manhole selesai</dt><dd id="kMh">–</dd><dt>House inlet</dt><dd id="kHi">–</dd></dl></div>
@@ -48,6 +49,6 @@
 </main>
 <div id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/app.js" defer></script>
+<script src="js/app.js?v=20261216" defer></script>
 </body>
 </html>

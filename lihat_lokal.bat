@@ -2,7 +2,7 @@
 setlocal
 title Lihat WebGIS CWIS-06 secara lokal
 rem Membuka dashboard dari folder ini di http://localhost:8000 tanpa menyentuh GitHub.
-rem Tutup jendela ini untuk menghentikan.
+rem Tutup jendela ini untuk menghentikan. Browser selalu memuat file terbaru (tanpa cache).
 cd /d "%~dp0"
 if exist "%~dp0config_lokal.bat" call "%~dp0config_lokal.bat"
 where python >nul 2>&1 && goto :jalan
@@ -18,5 +18,5 @@ exit /b 1
 :jalan
 echo Membuka http://localhost:8000 ... (tutup jendela ini untuk berhenti)
 start "" "http://localhost:8000/?lokal=%RANDOM%"
-python -m http.server 8000 --bind 127.0.0.1
+python "%~dp0lihat_lokal.py" 8000
 endlocal
