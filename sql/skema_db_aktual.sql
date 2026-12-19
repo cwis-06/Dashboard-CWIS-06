@@ -48,15 +48,15 @@ BEGIN
             RAISE EXCEPTION 'Pipa % tidak ditemukan', NEW.asset_id;
         END IF;
     END IF;
- 
+
     IF NOT EXISTS (SELECT 1 FROM sewer.ref_stage
                     WHERE asset_type = NEW.asset_type
-                      AND method = v_method
+                      AND method IN (v_method, 'ALL')
                       AND stage_code = NEW.stage_code) THEN
         RAISE EXCEPTION 'Tahap % tidak valid untuk % (metode %)',
             NEW.stage_code, NEW.asset_type, v_method;
     END IF;
- 
+
     IF NEW.asset_type = 'manhole' THEN
         UPDATE sewer.manhole
            SET stage_code  = NEW.stage_code,
@@ -849,13 +849,16 @@ BEGIN
     IF NEW.zone IS NULL THEN
         NEW.zone := sewer.zone_of(ST_LineInterpolatePoint(NEW.geom, 0.5));
     END IF;
+    IF NEW.stage_code IS NULL OR trim(NEW.stage_code) = '' THEN
+        NEW.stage_code := 'belum_mulai';
+    END IF;
     IF NOT EXISTS (SELECT 1 FROM sewer.ref_stage
-                    WHERE asset_type = 'lateral_pipe' AND method = 'ALL'
+                    WHERE asset_type = 'lateral_pipe' AND method IN (NEW.method, 'ALL')
                       AND stage_code = NEW.stage_code) THEN
         RAISE EXCEPTION 'Tahap % tidak sah untuk pipa % (metode %). Pilihan: %',
             NEW.stage_code, NEW.pipe_id, NEW.method,
             (SELECT string_agg(stage_code, ', ' ORDER BY stage_order)
-               FROM sewer.ref_stage WHERE asset_type = 'lateral_pipe' AND method = 'ALL');
+               FROM sewer.ref_stage WHERE asset_type = 'lateral_pipe' AND method IN (NEW.method, 'ALL'));
     END IF;
     RETURN NEW;
 END $$;
@@ -1712,6 +1715,21 @@ UNION ALL
     house_inlet.hi_id AS node_id,
     house_inlet.geom
    FROM sewer.house_inlet;
+
+
+--
+-- Name: v_pilihan_tahap_pipa; Type: VIEW; Schema: sewer; Owner: -
+--
+
+CREATE VIEW sewer.v_pilihan_tahap_pipa AS
+ SELECT m.method,
+    r.stage_order,
+    r.stage_code,
+    r.stage_label,
+    r.cum_weight
+   FROM (( VALUES ('Jacking'::text), ('Open Trench'::text)) m(method)
+     JOIN sewer.ref_stage r ON (((r.asset_type = 'lateral_pipe'::text) AND ((r.method = m.method) OR (r.method = 'ALL'::text)))))
+  ORDER BY m.method, r.stage_order;
 
 
 --
@@ -2715,12 +2733,18 @@ INSERT INTO sewer.ref_stage VALUES ('manhole', 'ALL', 1, 'galian_shaft', 'Galian
 INSERT INTO sewer.ref_stage VALUES ('manhole', 'ALL', 2, 'jacking', 'Jacking', 50.00);
 INSERT INTO sewer.ref_stage VALUES ('manhole', 'ALL', 3, 'pemasangan_manhole', 'Pemasangan Manhole', 75.00);
 INSERT INTO sewer.ref_stage VALUES ('manhole', 'ALL', 4, 'pekerjaan_selesai', 'Pekerjaan Selesai', 100.00);
-INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'ALL', 1, 'galian_shaft', 'Galian Shaft', 25.00);
-INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'ALL', 2, 'jacking', 'Jacking', 50.00);
-INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'ALL', 3, 'pemasangan_manhole', 'Pemasangan Manhole', 75.00);
-INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'ALL', 4, 'pekerjaan_selesai', 'Pekerjaan Selesai', 100.00);
 INSERT INTO sewer.ref_stage VALUES ('manhole', 'ALL', 0, 'belum_mulai', 'Belum Mulai', 0.00);
 INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'ALL', 0, 'belum_mulai', 'Belum Mulai', 0.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Jacking', 1, 'jacking_pilot_rod', 'Jacking Piloting Rod', 30.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Jacking', 2, 'jacking_casing', 'Jacking Casing', 60.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Jacking', 3, 'jacking_pipe', 'Jacking Pipe', 100.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 1, 'galian', 'Galian', 15.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 2, 'shoring', 'Shoring (Penahan Galian)', 25.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 3, 'urugan_alas', 'Urugan Pasir Alas', 35.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 4, 'pemasangan_pipa', 'Pemasangan Pipa', 60.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 5, 'uji_kebocoran', 'Uji Kebocoran', 70.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 6, 'urugan_kembali', 'Urugan Kembali', 85.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 7, 'pengembalian_permukaan', 'Pengembalian Permukaan', 100.00);
 
 
 --
