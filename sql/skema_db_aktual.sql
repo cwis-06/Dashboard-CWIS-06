@@ -2745,6 +2745,7 @@ INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 4, 'pemasanga
 INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 5, 'uji_kebocoran', 'Uji Kebocoran', 70.00);
 INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 6, 'urugan_kembali', 'Urugan Kembali', 85.00);
 INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Open Trench', 7, 'pengembalian_permukaan', 'Pengembalian Permukaan', 100.00);
+INSERT INTO sewer.ref_stage VALUES ('lateral_pipe', 'Jacking', 4, 'selesai', 'Selesai', 100.00);
 
 
 --
