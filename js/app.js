@@ -57,6 +57,11 @@ const okZ=p=>!f.zone||String(p.zone)===f.zone,okS=p=>!f.st||st(p.progress_pct)==
 const okP=p=>okZ(p)&&okS(p)&&(!f.cls||p.pipe_type===f.cls)&&!off.has(p.method);
 const okM=p=>{const s=mm.get(p.manhole_id);return okZ(p)&&okS(p)&&(!f.cls||p.mh_type===f.cls)&&(!s||[...s].some(m=>!off.has(m)))};
 const bar=p=>'<div class="bar"><i style="width:'+Math.min(100,p)+'%"></i></div>';
+/* Progres total pekerjaan: ruas pipa (berbobot panjang) dan titik manhole/shaft (rata-rata persen tahap, termasuk galian shaft).
+   Porsi pipa dan titik mengikuti jumlah ruas dan jumlah titik. Manhole paket sebelah tidak dihitung. */
+function totalKerja(P,M){const l=P.reduce((s,x)=>s+(x.properties.length_m||0),0),d=P.reduce((s,x)=>s+(x.properties.length_m||0)*pc(x.properties)/100,0),m=M.filter(x=>!isRef(x.properties)),
+ pp=l?100*d/l:0,pm=m.length?m.reduce((s,x)=>s+pc(x.properties),0)/m.length:0,n=P.length+m.length;
+ return {l,d,n:P.length,m:m.length,pp,pm,pct:n?(pp*P.length+pm*m.length)/n:0}}
 function agg(list,kf){const g={};list.forEach(x=>{const p=x.properties,k=kf(p),l=p.length_m||0;(g[k]=g[k]||{n:0,l:0,d:0});g[k].n++;g[k].l+=l;g[k].d+=l*pc(p)/100});return g}
 /* Legenda hanya menampilkan lapisan yang sedang tampil di peta */
 const lgH=t=>'<div class="lgh">'+t+'</div>',sw=(bg,ex)=>'<i class="sw" style="background:'+bg+(ex?';'+ex:'')+'"></i>';
@@ -95,11 +100,11 @@ function render(fit){
  arrows(vis.pipe?P:[]);arwVis();
  if(vis.mh)M.forEach(x=>{const p=x.properties,r=isRef(p);
   const mk=cm([x.geometry.coordinates[1],x.geometry.coordinates[0]],r?{hit:9,radius:6,color:G0,weight:2,dashArray:'2 2',fillOpacity:0}:{hit:9,radius:p.shaft?6:4,color:'#fff',weight:1.2,fillColor:colM(p),fillOpacity:1}).bindPopup(()=>popM(p),{maxWidth:340}).bindTooltip(p.manhole_id,{sticky:true}).addTo(gM);byId.set(p.manhole_id,mk)});
- const tot=P.reduce((s,x)=>s+(x.properties.length_m||0),0),dn=P.reduce((s,x)=>s+(x.properties.length_m||0)*pc(x.properties)/100,0),pct=tot?100*dn/tot:0,Mn=M.filter(x=>!isRef(x.properties));
- $('kPct').textContent=fmt(pct)+'%';$('kBar').style.width=pct+'%';$('kLen').textContent=fmt(tot/1000,2)+' km';$('kDone').textContent=fmt(dn/1000,2)+' km';$('kN').textContent=P.length;
+ const T=totalKerja(P,M),tot=T.l,dn=T.d,pct=T.pct,Mn=M.filter(x=>!isRef(x.properties));
+ $('kPct').textContent=fmt(pct)+'%';$('kBar').style.width=pct+'%';$('kLen').textContent=fmt(tot/1000,2)+' km';$('kDone').textContent=fmt(dn/1000,2)+' km';$('kN').textContent=P.length;$('kPp').textContent=fmt(T.pp,2)+'%';$('kPm').textContent=fmt(T.pm,2)+'%';
  $('kMh').textContent=Mn.filter(x=>pc(x.properties)>=100).length+' / '+Mn.length;
- const z=agg(P,p=>p.zone==null?'-':String(p.zone));
- $('zones').innerHTML=Object.keys(z).sort((a,b)=>a-b).map(k=>{const v=z[k],q=v.l?100*v.d/v.l:0;return '<button class="zr'+(f.zone===k?' on':'')+'" data-z="'+k+'"><span>'+(k==='-'?'Tanpa zona':'Zona '+k)+'</span><span>'+fmt(v.l/1000,2)+' km</span><b>'+fmt(q)+'%</b>'+bar(q)+'</button>'}).join('')||'<p class="sm">Tidak ada data.</p>';
+ const zk=x=>x.properties.zone==null?'-':String(x.properties.zone),z={};new Set([...P,...Mn].map(zk)).forEach(k=>{z[k]=totalKerja(P.filter(x=>zk(x)===k),Mn.filter(x=>zk(x)===k))});
+ $('zones').innerHTML=Object.keys(z).sort((a,b)=>a-b).map(k=>{const v=z[k],q=v.pct;return '<button class="zr'+(f.zone===k?' on':'')+'" data-z="'+k+'"><span>'+(k==='-'?'Tanpa zona':'Zona '+k)+'</span><span>'+fmt(v.l/1000,2)+' km</span><b>'+fmt(q)+'%</b>'+bar(q)+'</button>'}).join('')||'<p class="sm">Tidak ada data.</p>';
  const c=agg(P,p=>p.pipe_type+'|'+p.method);
  $('cls').innerHTML=Object.keys(c).sort().map(k=>{const v=c[k],[a,b]=k.split('|');return '<tr><td><i class="sw" style="background:'+(b==='Jacking'?JK:OT)+'"></i>'+esc(a)+', '+esc(b)+'</td><td>'+v.n+'</td><td>'+fmt(v.l/1000,2)+'</td>'+(SHOW_PROGRESS?'<td>'+fmt(v.l?100*v.d/v.l:0)+'</td>':'')+'</tr>'}).join('');
  const bb=L.latLngBounds([]);[gP,gM].forEach(g=>g.getLayers().length&&bb.extend(g.getBounds()));if(fit&&bb.isValid())map.fitBounds(bb.pad(.06),{maxZoom:19});
@@ -270,7 +275,7 @@ const TOUR=[
  {t:'aside .seg',h:'Tampilan peta',p:'<b>Metode</b> mewarnai pipa berdasarkan metode kerja (Jacking atau Open Trench). <b>Progres</b> mewarnai pipa berdasarkan persen progres. Keterangan warna ada di legenda pada peta.'+MO},
  {t:'#lyBox',h:'Layer peta',p:'Buka bagian ini untuk menyalakan atau mematikan layer: pipa collecting, pipa persil, inspection chamber, batas RW, dan house inlet (SR, HI, HIP). House inlet awalnya mati. Setelah dicentang, titiknya muncul mulai zoom '+HI_MINZ+'.'+MO},
  {t:'#bmBox',h:'Peta dasar',p:'Ganti latar peta: OpenStreetMap, citra satelit Esri, <b>Ortofoto CWIS-06</b>, atau tanpa peta dasar. Ortofoto tampil sendiri tanpa peta lain, jadi area di luar cakupan foto akan kosong.'+MO},
- {t:'.pg',h:'Ringkasan progres',p:'Persentase progres dihitung berbobot panjang pipa yang tergambar. Di bawahnya ada panjang tergambar, panjang terpasang setara, jumlah ruas pipa, manhole yang selesai'+(SHOW_HI_STATS?', dan jumlah house inlet':'')+'.'+MO},
+ {t:'.pg',h:'Ringkasan progres',p:'Persentase progres mencakup total pekerjaan: ruas pipa (berbobot panjang) dan titik manhole/shaft, termasuk galian shaft. Porsinya mengikuti jumlah ruas dan jumlah titik. Di bawahnya ada progres pipa, progres titik, panjang tergambar, panjang terpasang setara, jumlah ruas pipa, manhole yang selesai'+(SHOW_HI_STATS?', dan jumlah house inlet':'')+'.'+MO},
  {t:'.fl',h:'Filter',p:'Saring peta berdasarkan <b>zona</b>, <b>kelas pipa</b> (Primary, Secondary, Tertiary), dan <b>status</b> (belum mulai, berjalan, selesai). Tombol <b>Reset</b> mengembalikan semua filter.'+MO},
  {t:'#zones',h:'Progres per zona',p:'Klik satu zona untuk memfilter data dan memperbesar peta ke zona itu. Klik lagi untuk melepas pilihan.'+MO},
  {t:'#lg',h:'Klik objek di peta',p:'Klik pipa atau manhole untuk melihat detailnya: lokasi, elevasi, kedalaman, dan status progres. Legenda warna ada di kiri bawah peta, dan di HP lewat tombol <b>Legenda</b>.'},
